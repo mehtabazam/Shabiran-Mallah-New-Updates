@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "28794284240",
+    "project_id": "shabiran-mallah",
+    "storage_bucket": "shabiran-mallah.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:28794284240:android:5c9a5f64d0f4f341a296d5",
+        "android_client_info": {
+          "package_name": "Shabiran.Mallah"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "28794284240-462uvnhk38lfbe6qavdqagcp8sg04d6j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "Shabiran.Mallah",
+            "certificate_hash": "7a78d52989889f66fce0dc81fdf67e99374c7187"
+          }
+        },
+        {
+          "client_id": "28794284240-n0240bkbk0giqupdi0l8ceenvij14j47.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjD9l4L0zwSve4ruNHHbhDEhwIP2UrNmA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "28794284240-n0240bkbk0giqupdi0l8ceenvij14j47.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
