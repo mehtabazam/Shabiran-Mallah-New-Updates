@@ -50,6 +50,12 @@ jobs:
           cp google-services.json android/app/google-services.json
           grep -c client_id google-services.json || true
 
+      - name: Turn on Google sign-in in Firebase plugin
+        run: |
+          sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+          echo "--- variables.gradle ---"; cat android/variables.gradle
+          grep -q rgcfaIncludeGoogle android/variables.gradle || (echo "::error::switch nahi laga"; exit 1)
+
       - name: Put logo as app icon
         run: |
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
