@@ -73,6 +73,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Show APK certificate (Google login check)
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          echo "=== APK ka asli SHA-1 ==="
+          $APKSIGNER verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-1"
+          echo "=== google-services.json mein SHA-1 ==="
+          grep certificate_hash google-services.json
+          echo "=== Google settings jo app mein lage ==="
+          cat android/app/build/generated/res/google-services/debug/values/values.xml 2>/dev/null | grep -i "web_client\|project_id\|google_app_id" || echo "google-services resources NAHI bane"
+
       - uses: actions/upload-artifact@v4
         with:
           name: Shabiran-Mallah-APK
