@@ -1,0 +1,106 @@
+name: Crash Check
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: crash-check
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Fixed signing key (har build par same SHA-1)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          keytool -list -v -keystore debug.keystore -storepass android | grep SHA1
+
+      - name: Arrange app files
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+
+      - name: Install packages
+        run: npm install
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Add Firebase file
+        run: |
+          if [ ! -f google-services.json ]; then
+            echo "::error::google-services.json repository mein nahi hai. Pehle usay upload karein, warna app khulte hi band ho jayegi."
+            exit 1
+          fi
+          cp google-services.json android/app/google-services.json
+          grep -c client_id google-services.json || true
+
+      - name: Put logo as app icon
+        run: |
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              if [ -f "$f.png" ]; then cp "$f.png" "android/app/src/main/res/mipmap-$d/$f.png"; fi
+            done
+          done
+
+      - name: Copy app into Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run app on emulator and record log
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb logcat -c
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p Shabiran.Mallah -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb logcat -d -v time > crash-log.txt
+            adb exec-out screencap -p > screen.png
+            adb shell pidof Shabiran.Mallah > pid.txt || echo "APP BAND HO GAYI (process nahi mila)" > pid.txt
+
+      - name: Show crash reason
+        if: always()
+        run: |
+          echo "=== APP RUNNING? ==="; cat pid.txt || true
+          echo "=== CRASH REASON ==="
+          grep -B2 -A30 "FATAL EXCEPTION" crash-log.txt | head -120 || true
+          grep -i "FirebaseApp\|Capacitor\|AndroidRuntime" crash-log.txt | head -60 > crash-summary.txt || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Crash-Report
+          path: |
+            crash-log.txt
+            crash-summary.txt
+            screen.png
+            pid.txt
