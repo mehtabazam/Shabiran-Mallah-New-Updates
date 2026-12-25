@@ -56,6 +56,23 @@ jobs:
           echo "--- variables.gradle ---"; cat android/variables.gradle
           grep -q rgcfaIncludeGoogle android/variables.gradle || (echo "::error::switch nahi laga"; exit 1)
 
+      - name: Force fixed signing key into Android build
+        run: |
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file("../../debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          }
+          GRADLE
+          tail -15 android/app/build.gradle
+
       - name: Put logo as app icon
         run: |
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
@@ -76,12 +93,17 @@ jobs:
       - name: Show APK certificate (Google login check)
         run: |
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          echo "=== APK ka asli SHA-1 ==="
-          $APKSIGNER verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-1"
-          echo "=== google-services.json mein SHA-1 ==="
-          grep certificate_hash google-services.json
-          echo "=== Google settings jo app mein lage ==="
-          cat android/app/build/generated/res/google-services/debug/values/values.xml 2>/dev/null | grep -i "web_client\|project_id\|google_app_id" || echo "google-services resources NAHI bane"
+          SHA=$($APKSIGNER verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-1" | head -1 | sed 's/.*: //')
+          echo "=== APK ka asli SHA-1 ==="; echo "$SHA"
+          echo "=== Firebase mein hona chahiye ==="; echo "7a78d52989889f66fce0dc81fdf67e99374c7187"
+          if [ "$SHA" = "7a78d52989889f66fce0dc81fdf67e99374c7187" ]; then
+            echo "RESULT: SAHI - signature match hai, Google login chalega"
+          else
+            echo "::error::Signature match nahi hai. Google login nahi chalega."
+            exit 1
+          fi
+          echo "=== Google settings app mein? ==="
+          grep -rl default_web_client_id android/app/build 2>/dev/null | head -3 || true
 
       - uses: actions/upload-artifact@v4
         with:
